@@ -1,0 +1,13 @@
+# Secrets and per-install state never belong in git.
+config/
+data/
+.env
+*.token
+*_token
+anthropic_api_key
+ntfy_topic
+smtp_password
+device_notes.txt
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,54 @@
+# Copy this folder to /opt/security-scanner/config (outside the repo) and edit.
+# Secrets go next to this file, one per file, chmod 600:
+#   anthropic_api_key   Claude API key for alert triage (optional; plain alerts without it)
+#   ntfy_topic          your private ntfy topic name (treat it like a password)
+#   ntfy_token          ntfy access token (only if you use a protected topic / self-hosted ntfy)
+#   eero_token          optional: an existing Eero session token to seed from
+#   smtp_password       only if email is enabled
+#   device_notes.txt    optional free-text notes about devices, given to Claude as context
+
+[network]
+subnet = "192.168.1.0/24"   # CHANGE to your LAN; only this private subnet is ever scanned
+interface = ""              # blank = auto (the interface with the default route)
+exclude = []                # IPs never to scan, e.g. ["192.168.1.92"]
+
+[schedule]                  # times are in the container's TZ (compose.yaml)
+quick_time = "03:15"        # nightly: top-1000 TCP ports on every live device
+deep_day = "sun"            # weekly: all 65535 TCP + top-50 UDP + OS guess, then the heartbeat
+deep_time = "03:45"
+bootstrap_on_start = true   # first start with no baseline runs a deep scan right away
+
+[alerts]
+new_ports = true            # a port open now that the baseline never saw on that device
+ports_on_new_devices = true # also report open ports on devices not in the baseline (not the device itself)
+eero_settings = true        # UPnP, DNS, WPA3, double NAT, guest network, DDNS, port forwards
+public_exposure = true      # ports visible on your public IP (Eero forwards, UPnP, Shodan InternetDB)
+min_severity = "low"        # don't push alerts rated below this: info | low | medium | high | critical
+firmware_grace_days = 7     # alert if an Eero firmware update stays pending this long
+heartbeat = true            # weekly "all clear" (or "changes pending") after the deep scan
+
+[eero]
+enabled = true
+
+[public]
+shodan_internetdb = true    # passive lookup of your public IP at internetdb.shodan.io
+
+[triage]
+enabled = true
+model = "claude-opus-5-5"
+effort = "low"              # low | medium | high
+
+[notify]
+ntfy_server = "https://ntfy.sh"
+
+[notify.email]
+enabled = false
+mode = "fallback"           # "fallback" = only when ntfy fails; "always" = every notification
+smtp_host = "smtp.gmail.com"
+smtp_port = 587
+username = ""
+from = ""
+to = ""
+
+[retention]
+keep_run_days = 60

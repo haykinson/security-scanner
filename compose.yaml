@@ -1,0 +1,28 @@
+# Config and data live OUTSIDE this repo (secrets!). Override the paths in a .env file if needed:
+#   SCANNER_CONFIG_DIR=/opt/security-scanner/config
+#   SCANNER_DATA_DIR=/opt/security-scanner/data
+#   TZ=America/New_York        (your time zone; scan times use it)
+services:
+  scanner:
+    build: .
+    image: home-security-scanner:latest
+    container_name: security-scanner
+    restart: unless-stopped
+    # Host networking so arp-scan and nmap see the LAN directly.
+    network_mode: host
+    # Raw sockets for SYN/ARP/OS scans, nothing more. Not --privileged.
+    cap_drop: [ALL]
+    cap_add: [NET_RAW, NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${SCANNER_CONFIG_DIR:-/opt/security-scanner/config}:/config:ro
+      - ${SCANNER_DATA_DIR:-/opt/security-scanner/data}:/data
+    stdin_open: true   # for `docker compose run --rm scanner eero-login`
+    tty: true
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
