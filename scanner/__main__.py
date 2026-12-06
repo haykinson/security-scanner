@@ -161,6 +161,10 @@ def daemon(cfg):
     log.info("daemon: quick daily at %s, deep %s at %s (container TZ)", s["quick_time"], s["deep_day"], s["deep_time"])
     if s["bootstrap_on_start"] and state.load("baseline.json") is None:
         _guarded(cfg, "deep")
+        # The bootstrap scan counts as today's run: don't follow it with a scheduled one.
+        today = datetime.now().date().isoformat()
+        _mark(today, "deep")
+        _mark(today, "quick")
     while True:
         now = datetime.now()
         today, hm = now.date().isoformat(), now.strftime("%H:%M")
